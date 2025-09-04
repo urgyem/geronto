@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Casos Clínicos en Gerontología</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .case-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .case-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .option-button {
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+        .option-button:hover {
+            transform: translateX(10px);
+        }
+        #simulation-text {
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <!-- Pantalla de Bienvenida -->
+    <div id="welcome-screen" class="min-h-screen flex flex-col items-center justify-center p-4 text-center">
+        <div class="bg-white p-8 rounded-xl shadow-lg max-w-2xl w-full">
+            <img src="https://www.universidadviu.com/sites/universidadviu.com/themes/custom/sbx_theme/logo.webp" alt="Logo Universidad VIU" class="mx-auto h-12 mb-8">
+            <h1 class="text-4xl font-bold text-sky-700 mb-4">Simulador de Casos Clínicos</h1>
+            <h2 class="text-2xl font-semibold text-gray-600 mb-6">Máster en Gerontología y Atención Centrada en la Persona</h2>
+            <p class="mb-8 text-gray-500">
+                Bienvenido/a. Esta herramienta interactiva está diseñada para entrenar sus habilidades de comunicación, resolución de conflictos y aplicación de modelos de atención centrados en las relaciones. Seleccione un caso para comenzar.
+            </p>
+            <button onclick="showScreen('case-selection-screen')" class="bg-sky-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-sky-700 transition duration-300">
+                Comenzar
+            </button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Selección de Casos -->
+    <div id="case-selection-screen" class="hidden min-h-screen p-4 sm:p-8">
+        <div class="max-w-7xl mx-auto">
+            <h1 class="text-3xl font-bold text-center text-sky-700 mb-8">Selección de Casos</h1>
+            <div id="case-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Las tarjetas de los casos se insertarán aquí por JS -->
+            </div>
+            <div class="mt-8 text-center">
+                <button onclick="showScreen('welcome-screen')" class="bg-gray-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-600 transition duration-300">
+                    Atrás
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pantalla de Simulación -->
+    <div id="simulation-screen" class="hidden min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-xl shadow-lg max-w-4xl w-full">
+            <div class="flex items-start gap-6">
+                <div id="character-info" class="text-center">
+                    <img id="character-avatar" src="https://placehold.co/128x128/E2E8F0/4A5568?text=?" alt="Avatar del personaje" class="w-24 h-24 md:w-32 md:h-32 object-cover rounded-full mx-auto mb-2 border-4 border-gray-200">
+                    <h3 id="character-name" class="font-bold text-lg text-sky-700"></h3>
+                </div>
+                <div class="flex-1">
+                    <div id="simulation-text" class="bg-gray-100 p-6 rounded-lg mb-6 min-h-[150px]"></div>
+                    <div id="options-container" class="space-y-3">
+                        <!-- Las opciones de diálogo se insertarán aquí por JS -->
+                    </div>
+                </div>
+            </div>
+             <button onclick="showScreen('case-selection-screen')" class="mt-6 text-sm text-gray-500 hover:text-sky-600">← Volver a la selección de casos</button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Evaluación -->
+    <div id="evaluation-screen" class="hidden min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-xl shadow-lg max-w-3xl w-full">
+            <h1 class="text-3xl font-bold text-center text-sky-700 mb-2">Informe de Evaluación</h1>
+            <h2 id="evaluation-case-title" class="text-xl font-semibold text-center text-gray-500 mb-8"></h2>
+            
+            <h3 class="text-lg font-semibold mb-4 text-gray-700">Matriz de Competencias</h3>
+            <div id="competency-matrix" class="space-y-4 mb-8">
+                <!-- La matriz se generará aquí por JS -->
+            </div>
+            
+            <h3 class="text-lg font-semibold mb-2 text-gray-700">Análisis Cualitativo</h3>
+            <div class="bg-gray-50 p-6 rounded-lg">
+                <div class="mb-4">
+                    <h4 class="font-bold text-green-600">Principales Fortalezas Demostradas:</h4>
+                    <p id="feedback-strengths" class="text-gray-600"></p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-amber-600">Áreas Clave de Mejora:</h4>
+                    <p id="feedback-improvements" class="text-gray-600"></p>
+                </div>
+            </div>
+
+            <div class="mt-8 text-center space-x-4">
+                <button onclick="restartCase()" class="bg-sky-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-sky-700 transition duration-300">
+                    Reintentar Caso
+                </button>
+                <button onclick="showScreen('case-selection-screen')" class="bg-gray-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-600 transition duration-300">
+                    Ver otros casos
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const casesData = [
+            // CASO 1 (EXPANDIDO)
+            {
+                id: 1,
+                title: "Mi madre ya no me conoce",
+                subject: "08MGER (Cuidadores Informales)",
+                description: "Gestionar el Síndrome del Cuidador en una hija con su madre en fase avanzada de Alzheimer.",
+                character: { name: "Elena", avatar: "https://i.postimg.cc/02fMyRmN/Elena-caso-1-geronto.png" },
+                nodes: {
+                    start: {
+                        text: "Entras en la sala y te encuentras con Elena. Tiene la mirada perdida y los hombros caídos.\n\n'Gracias por recibirme', dice con voz queda. 'No sé ni por dónde empezar... Es mi madre... A veces siento que... que ya no puedo más'.",
+                        options: [
+                            { text: "'Tranquila, Elena. Tómese su tiempo. Estoy aquí para escucharla.'", next: 'node2', scores: { empathy: 1, acp: 0, assertiveness: 0, conflict: 0 } },
+                            { text: "'Es comprensible que se sienta así. El cuidado de una persona con Alzheimer es muy exigente.'", next: 'node3', scores: { empathy: 2, acp: 1, assertiveness: 0, conflict: 0 } },
+                            { text: "'Nuestro objetivo hoy es encontrar soluciones prácticas para aliviar su carga.'", next: 'node_bad_start', scores: { empathy: -1, acp: 0, assertiveness: 1, conflict: 0 } },
+                        ]
+                    },
+                    node_bad_start: {
+                        text: "Elena frunce el ceño. '¿Soluciones? Si fuera tan fácil... Siento que nadie entiende lo que es esto'. Tu enfoque directo y sin validación previa ha creado una barrera.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -2, acp: -1, assertiveness: 0, conflict: 0 } }]
+                    },
+                    node2: {
+                        text: "Elena asiente, pero la angustia es visible en su rostro. 'Es que... me siento tan culpable. Ella lo dio todo por mí y ahora... la veo como una carga. A veces me enfado con ella... Soy una hija horrible'.",
+                        options: [
+                            { text: "'No diga eso, de ninguna manera es usted una mala hija.'", next: 'node_bad_guilt', scores: { empathy: -1, acp: -1, assertiveness: 0, conflict: 0 } },
+                            { text: "'Sentir enfado o que la situación le sobrepasa no la convierte en una mala hija. Son sentimientos muy comunes en cuidadores.'", next: 'node3', scores: { empathy: 2, acp: 1, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                     node_bad_guilt: {
+                        text: "Aunque tu intención es buena, al negar directamente sus sentimientos, Elena se siente incomprendida. 'Usted no lo entiende... sí lo soy'. Se cierra en sí misma.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -2, acp: -1, assertiveness: 0, conflict: 0 } }]
+                    },
+                    node3: {
+                        text: "Elena te mira y por primera vez ves un atisbo de alivio en sus ojos. '¿De verdad? Nadie me había dicho eso. Todos me dicen que tengo que ser fuerte, pero es que hay días que no la reconozco. Ya no es mi madre'.",
+                        options: [
+                            { text: "'Debe ser increíblemente doloroso sentir que está perdiendo a su madre de esa manera.'", next: 'node4', scores: { empathy: 3, acp: 1, assertiveness: 0, conflict: 0 } },
+                            { text: "'¿Hubo alguna situación reciente que le hiciera sentir eso con especial intensidad?'", next: 'node3b_anecdote', scores: { empathy: 2, acp: 2, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                    node3b_anecdote: {
+                        text: "Elena duda, pero acaba compartiendo una historia. 'El otro día... le llevé su postre favorito, arroz con leche. Y me miró con pánico. Empezó a gritar que quién era yo, que la dejara en paz. Me miraba como a una extraña... y me rompió el corazón'.",
+                        options: [
+                            { text: "'Gracias por compartir algo tan personal y doloroso. Es totalmente comprensible que esas situaciones la dejen devastada.'", next: 'node4', scores: { empathy: 3, acp: 1, assertiveness: 0, conflict: 0 } },
+                            { text: "'Son fases de la enfermedad. Hay que intentar no tomarlo como algo personal.'", next: 'node_bad_guilt', scores: { empathy: -2, acp: -1, assertiveness: 1, conflict: 0 } },
+                        ]
+                    },
+                    node4: {
+                        text: "Elena suspira, como si soltara un gran peso. 'Sí, lo es'. Se queda en silencio un momento. 'He dejado de ver a mis amigas, ya no voy a mis clases de yoga... mi vida entera es solo ella, 24 horas al día'.",
+                        options: [
+                            { text: "'Parece que su propio mundo se ha ido encogiendo hasta casi desaparecer. Eso es una carga inmensa.'", next: 'node5', scores: { empathy: 2, acp: 1, assertiveness: 0, conflict: 0 } },
+                            { text: "'Es fundamental que se tome un respiro. Podemos buscar un servicio de ayuda a domicilio.'", next: 'node6_practical', scores: { empathy: 1, acp: 1, assertiveness: 1, conflict: 0 } },
+                        ]
+                    },
+                    node5: {
+                        text: "Asiente, con los ojos llorosos. 'Totalmente. Y por eso sé que necesito ayuda, pero... no puedo. Algo me frena'.",
+                         options: [
+                            { text: "'Hablemos de ese freno. ¿Qué es lo que más le preocupa o le impide dar el paso?'", next: 'node6_explore', scores: { empathy: 2, acp: 2, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                    node6_explore: {
+                        text: "Elena reflexiona. 'Son varias cosas... Por un lado, ¿cómo voy a meter a un extraño en casa? ¿Y si no la tratan con el mismo cariño que yo? Por otro, sentiría que la estoy abandonando, que tiro la toalla'.",
+                        options: [
+                            { text: "'Comprendo el miedo a lo desconocido y el sentimiento de abandono. Son dos barreras muy importantes. Si le parece, podemos hablar de ellas una por una.'", next: 'node7_trust', scores: { empathy: 2, acp: 2, assertiveness: 1, conflict: 0 } },
+                            { text: "'Los profesionales están muy cualificados, no tiene de qué preocuparse.'", next: 'node_bad_guilt', scores: { empathy: -1, acp: -1, assertiveness: 1, conflict: 0 } },
+                        ]
+                    },
+                     node6_practical: {
+                        text: "Elena parece receptiva a la idea, pero todavía dubitativa. 'He oído hablar de esas cosas... pero no sé... organizar todo eso, confiar en extraños, el coste...'.",
+                        options: [
+                            { text: "'Son dudas muy lógicas. Podemos explorarlas juntos, paso a paso y sin ningún compromiso. ¿Por dónde le gustaría empezar? ¿La confianza, el coste, el funcionamiento?'", next: 'node7_trust', scores: { empathy: 2, acp: 3, assertiveness: 0, conflict: 0 } },
+                            { text: "'Es la mejor opción que tiene ahora mismo. No puede seguir así.'", next: 'node_bad_start', scores: { empathy: -2, acp: 0, assertiveness: 1, conflict: 0 } },
+                        ]
+                    },
+                    node7_trust: {
+                        text: "Al darle el control sobre la conversación, Elena se siente más segura. 'Hablemos de la confianza. Me da pánico que alguien le pueda hacer daño o no la entienda.'",
+                        options: [
+                            { text: "'Es su principal preocupación, y es legítima. Podríamos empezar de forma muy gradual: un par de horas a la semana MIENTRAS usted está en casa. Así puede conocer a la persona y ver cómo trabaja.'", next: 'node8_plan', scores: { empathy: 1, acp: 3, assertiveness: 1, conflict: 0 } },
+                            { text: "'Existen registros de profesionales acreditados y con referencias. Es un sistema seguro.'", next: 'node_neutral_end', scores: { empathy: 0, acp: 1, assertiveness: 1, conflict: 0 } },
+                        ]
+                    },
+                    node8_plan: {
+                        text: "La idea de un inicio gradual parece disipar gran parte de sus miedos. 'Vaya... no lo había pensado así. Empezar poco a poco, estando yo delante... eso sí podría funcionar. Me da un poco de esperanza'.",
+                        options: [
+                             { text: "'Ese es el objetivo, encontrar una solución a su medida. Si quiere, podemos ver los recursos disponibles y elaborar un primer borrador de este plan gradual.'", next: 'node_excellent_end', scores: { empathy: 2, acp: 2, assertiveness: 1, conflict: 0 } },
+                        ]
+                    },
+                    node_neutral_end: {
+                        text: "Elena parece más informada, pero no totalmente convencida. 'De acuerdo, es mucha información. Necesito pensarlo'. Has plantado una semilla importante, pero el proceso requerirá más tiempo.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 1, acp: 1, assertiveness: 1, conflict: 0 } }]
+                    },
+                    node_excellent_end: {
+                        text: "Poco a poco, Elena ha pasado de la desesperanza a la acción. Ha logrado establecer un vínculo de confianza profundo, ha validado sus emociones y han diseñado juntos un primer paso realista y centrado en sus necesidades. La sesión ha sido un éxito.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 3, acp: 3, assertiveness: 1, conflict: 0 } }]
+                    },
+                    end: {}
+                }
+            },
+            // CASO 2 (EXPANDIDO)
+            {
+                id: 2,
+                title: "Todos los días son iguales aquí",
+                subject: "08MGER (Cuidadores Formales)",
+                description: "Abordar a un colega con claros síntomas de Burnout que afectan al equipo.",
+                character: { name: "Javier", avatar: "https://placehold.co/100x100/FEF08A/713F12?text=J" },
+                nodes: {
+                    start: {
+                        text: "Estás en la sala de personal y ves a tu colega Javier, un auxiliar veterano, mirando por la ventana con un café en la mano. Parece muy desanimado.\n\n'Otro día más en el paraíso', dice con un suspiro cargado de cinismo cuando te acercas.",
+                        options: [
+                            { text: "'Parece que hoy pesa un poco más de la cuenta, ¿no?'", next: 'node2', scores: { empathy: 2, assertiveness: 0, conflict: 0, acp: 0 } },
+                            { text: "'Javier, me preocupa verte así últimamente. ¿Te apetece que hablemos un momento?'", next: 'node3', scores: { empathy: 2, assertiveness: 2, conflict: 0, acp: 0 } },
+                            { text: "'¡Vamos, anímate! Piensa en lo importante que es nuestro trabajo.'", next: 'node_bad_cliche', scores: { empathy: -2, assertiveness: 0, conflict: 0, acp: -1 } },
+                        ]
+                    },
+                    node_bad_cliche: {
+                        text: "Javier te mira con resentimiento. 'Gracias por el consejo, no sé qué haría sin tus ánimos'. Se levanta y se va, visiblemente molesto. La oportunidad de ayudar se ha perdido.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -2, assertiveness: 0, conflict: 1, acp: -1 } }]
+                    },
+                    node2: {
+                        text: "'¿Hoy? Todos los días son iguales. Haces tu trabajo, te dejas la espalda y ¿para qué? Mañana ni se acuerdan de tu nombre. Es agotador y nadie lo valora. Ni los de arriba, ni las familias, ni a veces... ni los propios compañeros'.",
+                        options: [
+                            { text: "'Entiendo esa sensación de frustración. Parece que te sientes bastante solo en esto.'", next: 'node3', scores: { empathy: 3, assertiveness: 0, conflict: 0, acp: 0 } },
+                            { text: "'¿Problemas con los compañeros? ¿Ha pasado algo?'", next: 'node2b_conflict', scores: { empathy: 1, assertiveness: 1, conflict: 0, acp: 0 } },
+                            { text: "'Pero esa es la naturaleza de su enfermedad, no es nada personal.'", next: 'node_bad_invalidating', scores: { empathy: -1, assertiveness: 0, conflict: 0, acp: 0 } },
+                        ]
+                    },
+                    node_bad_invalidating: {
+                        text: "Javier suspira. 'Ya sé que no es personal, llevo 15 años en esto. Pero el desgaste es real. Veo que no lo entiendes'. Has intentado racionalizar sus sentimientos en lugar de validarlos, y se ha cerrado.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -2, assertiveness: 0, conflict: 0, acp: -1 } }]
+                    },
+                    node2b_conflict: {
+                        text: "Javier duda. 'No, nada en concreto... Es solo... que cada uno va a lo suyo. Hay poca piña. Sálvese quien pueda'. Desvía el tema, no quiere entrar en conflictos directos.",
+                        options: [
+                            { text: "'Ya veo. Esa sensación de remar solo debe ser agotadora.'", next: 'node3', scores: { empathy: 2, assertiveness: 0, conflict: 0, acp: 0 } },
+                        ]
+                    },
+                    node3: {
+                        text: "Javier se encoge de hombros, pero tu empatía le ha llegado. 'Solo sé que cada vez me cuesta más levantarme por la mañana. Siento que he perdido la ilusión, que ya no marco la diferencia'.",
+                        options: [
+                            { text: "'Ese sentimiento de estancamiento y de perder la ilusión es un síntoma claro de desgaste. Me preocupas. ¿Has pensado en hablar con alguien?'", next: 'node4', scores: { empathy: 2, assertiveness: 1, conflict: 0, acp: 1 } },
+                            { text: "'Tu experiencia es súper valiosa, Javier. ¿Qué crees que ha cambiado para que te sientas así?'", next: 'node5_empower', scores: { empathy: 2, assertiveness: 1, conflict: 0, acp: 2 } },
+                            { text: "'Tu actitud está afectando al resto del equipo. Tienes que cambiar el chip.'", next: 'node_bad_accusatory', scores: { empathy: -1, assertiveness: 2, conflict: 2, acp: 0 } },
+                        ]
+                    },
+                    node_bad_accusatory: {
+                        text: "Javier se pone a la defensiva. '¿Mi actitud? Yo vengo aquí y hago mi trabajo, cosa que otros no pueden decir. Si no te gusta, te quejas a dirección'. Has convertido una conversación de apoyo en una confrontación.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -2, assertiveness: 1, conflict: 3, acp: -1 } }]
+                    },
+                    node4: {
+                        text: "Javier baja un poco la guardia. '¿Hablar con quién? ¿Con dirección? Para que me pongan una etiqueta y me digan que si no estoy contento, la puerta es muy grande...'",
+                        options: [
+                            { text: "'No me refería a dirección. Quizá un profesional externo, o incluso podríamos buscar juntos algunas estrategias para que te sientas mejor en el trabajo.'", next: 'node6_solutions', scores: { empathy: 2, assertiveness: 1, conflict: 1, acp: 1 } },
+                            { text: "'La dirección debería saberlo. Ocultar el problema no lo soluciona.'", next: 'node4b_insist', scores: { empathy: 0, assertiveness: 2, conflict: 1, acp: 0 } },
+                        ]
+                    },
+                    node4b_insist: {
+                        text: "Javier niega con la cabeza. 'Tú no los conoces. Sería peor. Déjalo'. Tu insistencia en una vía que él no considera segura ha bloqueado la conversación.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 0, assertiveness: 1, conflict: 1, acp: 0 } }]
+                    },
+                    node5_empower: {
+                        text: "Tu pregunta le sorprende y le hace reflexionar. '¿Qué ha cambiado? Que antes éramos un equipo. Y que yo tenía ideas, proponía cosas... pero ya para qué. Caes en la rutina, en el sota, caballo y rey'.",
+                        options: [
+                            { text: "'Echo de menos esas ideas. Recuerdo una vez que organizaste aquello con la música... ¿Qué pasaría si volvieras a proponer algo, aunque sea pequeño?'", next: 'node_excellent', scores: { empathy: 3, assertiveness: 1, conflict: -1, acp: 3 } },
+                            { text: "'Es verdad que la rutina es un peligro. Quizás necesites unas vacaciones para desconectar.'", next: 'node_neutral_end', scores: { empathy: 1, assertiveness: 0, conflict: 0, acp: 0 } },
+                        ]
+                    },
+                    node6_solutions: {
+                        text: "Javier suspira. 'Estrategias... La única estrategia es que toquen los Euromillones. No sé, estoy bloqueado'.",
+                        options: [
+                           { text: "'A veces, cuando uno está tan dentro del problema, no ve las salidas. Pero tu experiencia es muy valiosa. ¿Qué pequeña cosa cambiarías mañana si tuvieras una varita mágica?'", next: 'node5_empower', scores: { empathy: 2, assertiveness: 1, conflict: 0, acp: 2 } },
+                        ]
+                    },
+                    node_neutral_end: {
+                         text: "Javier se encoge de hombros. 'Puede ser'. La conversación termina sin un camino claro. Has mostrado apoyo, pero no has conseguido movilizarle hacia una posible solución.",
+                         options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 1, assertiveness: 0, conflict: 0, acp: 1 } }]
+                    },
+                    node_excellent: {
+                        text: "Has conseguido conectar con la raíz de su desmotivación. Javier sonríe por primera vez. 'Anda, todavía te acuerdas... No sé, quizás...'. Has abierto una pequeña puerta a la ilusión, recordándole su valía y su capacidad de iniciativa. Un manejo de la situación excelente.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 3, assertiveness: 1, conflict: -1, acp: 3 } }]
+                    },
+                    end: {}
+                }
+            },
+            // CASO 3 (EXPANDIDO)
+            {
+                id: 3,
+                title: "Déjeme en paz, solo quiero estar solo",
+                subject: "01MGER (Demencia/Depresión)",
+                description: "Establecer un vínculo con un residente con apatía severa y síntomas depresivos.",
+                character: { name: "Manuel", avatar: "https://placehold.co/100x100/BFDBFE/1E3A8A?text=M" },
+                nodes: {
+                    start: {
+                        text: "Entras en la habitación de Manuel. Está sentado en un sillón, mirando un punto fijo en la pared. La habitación está en penumbra. En la mesilla hay una única foto de una mujer sonriendo.",
+                        options: [
+                            { text: "Sentarte en una silla cercana, a su altura, y esperar en silencio.", next: 'node2', scores: { empathy: 2, acp: 1, assertiveness: 0, conflict: 0 } },
+                            { text: "'Buenos días Manuel, soy [Tu Nombre]. ¿Le importa si me siento un rato con usted?'", next: 'node2', scores: { empathy: 2, acp: 2, assertiveness: 0, conflict: 0 } },
+                            { text: "'¡Venga, Manuel, arriba ese ánimo! Vamos a abrir la persiana para que entre el sol.'", next: 'node_bad_invasive', scores: { empathy: -2, acp: -2, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                    node_bad_invasive: {
+                        text: "Tu tono jovial y tu acción no solicitada provocan el efecto contrario. Manuel se encoge en el sillón. 'Váyase', dice en un susurro hostil. Has invadido su espacio y has invalidado su estado de ánimo.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -3, acp: -2, assertiveness: 0, conflict: 1 } }]
+                    },
+                     node2: {
+                        text: "Manuel no responde, ni siquiera te mira. El silencio se hace denso. Tu presencia es tolerada, pero no bienvenida.",
+                        options: [
+                            { text: "Permanecer en silencio, mostrando una presencia tranquila y sin exigencias.", next: 'node3', scores: { empathy: 3, acp: 1, assertiveness: 0, conflict: 0 } },
+                            { text: "'Bueno, si no le apetece hablar, volveré más tarde.'", next: 'node_end_neutral', scores: { empathy: 0, acp: 0, assertiveness: 0, conflict: 0 } },
+                            { text: "'Sé que está triste por lo de su mujer, pero tiene que hacer un esfuerzo por seguir adelante.'", next: 'node_bad_cliche', scores: { empathy: -2, acp: -1, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                    node_bad_cliche: {
+                        text: "Manuel te lanza una mirada cargada de dolor y rabia. 'Usted no sabe nada'. Has recurrido a un cliché que minimiza su sufrimiento. La conexión es imposible ahora.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -3, acp: -2, assertiveness: 0, conflict: 0 } }]
+                    },
+                    node3: {
+                        text: "Tras un largo minuto, Manuel gira la cabeza lentamente y te mira. '¿Qué quiere?', susurra con voz rasposa. 'Déjeme en paz'.",
+                        options: [
+                            { text: "'Respeto su deseo de estar solo. Solo me quedaré aquí un ratito, en silencio, por si necesita algo. No tiene que hablar si no quiere.'", next: 'node4', scores: { empathy: 3, acp: 2, assertiveness: 1, conflict: 0 } },
+                            { text: "'Entiendo, pero mi trabajo es asegurarme de que esté bien. ¿Ha comido algo?'", next: 'node_bad_functional', scores: { empathy: -1, acp: -1, assertiveness: 1, conflict: 1 } },
+                            { text: "'De acuerdo, como quiera.' (Y te vas de la habitación)", next: 'node_end_neutral', scores: { empathy: 0, acp: 0, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                    node_bad_functional: {
+                        text: "Al centrarte en lo funcional, Manuel interpreta que no te importa cómo se siente, sino solo cumplir con tus tareas. 'Comí. Ahora váyase'. Se ha cerrado por completo.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -2, acp: -2, assertiveness: 1, conflict: 1 } }]
+                    },
+                    node4: {
+                        text: "Tu respuesta parece sorprenderle. No insistes, no exiges. Se mantiene el silencio, pero ahora es menos tenso. Después de un rato, Manuel habla sin mirarte.\n\n'¿Para qué? ¿Para qué levantarme? Todo es igual. Nada importa ya.'",
+                        options: [
+                            { text: "'Suena como si todo hubiera perdido el color y el sentido.'", next: 'node5', scores: { empathy: 3, acp: 1, assertiveness: 0, conflict: 0 } },
+                            { text: "'A veces, cuando uno se siente así, ¿llega a pensar que sería mejor no estar aquí?' (Evaluar riesgo)", next: 'node5_risk', scores: { empathy: 1, acp: 1, assertiveness: 2, conflict: 0 } },
+                            { text: "'Es una foto preciosa la que tiene en la mesilla. Parece una persona muy especial.'", next: 'node5_photo', scores: { empathy: 2, acp: 3, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                    node5: {
+                         text: "Manuel asiente muy despacio. 'Color... sí. El color se fue con ella'. Hay una profunda tristeza en su voz, pero ha empezado a compartir su mundo interior.",
+                        options: [
+                           { text: "'Debe echarla muchísimo de menos.'", next: 'node6_memory', scores: { empathy: 2, acp: 2, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                     node5_risk: {
+                         text: "Manuel te mira fijamente por primera vez. 'No se preocupe, no voy a hacer ninguna tontería. Estoy demasiado cansado hasta para eso'. Has abordado un tema clave de forma directa y profesional, generando confianza.",
+                        options: [
+                           { text: "'Gracias por su sinceridad, Manuel. Sentirse tan cansado de todo es un peso enorme.'", next: 'node5', scores: { empathy: 3, acp: 1, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                    node5_photo: {
+                        text: "Manuel baja la vista hacia la foto. Por un instante, una microexpresión de ternura cruza su rostro. 'Lo era. Era mi Rosa'. Es la primera vez que ofrece información personal.",
+                        options: [
+                           { text: "'Rosa. Qué nombre tan bonito. Se la ve muy alegre en esa foto.'", next: 'node6_memory', scores: { empathy: 3, acp: 3, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                    node6_memory: {
+                        text: "Un recuerdo parece aflorar. 'Siempre se estaba riendo. Le encantaban las tormentas de verano. Se ponía en la ventana a ver los relámpagos...'. Se detiene, como sorprendido de haber hablado tanto.",
+                        options: [
+                           { text: "'Gracias por compartir ese recuerdo conmigo, Manuel. Suena como un momento muy vivo.'", next: 'node_excellent', scores: { empathy: 3, acp: 2, assertiveness: 0, conflict: 0 } },
+                           { text: "'Es bueno recordar los buenos momentos. ¿Ve? Eso es un motivo para levantarse.'", next: 'node_bad_cliche', scores: { empathy: -2, acp: -1, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                     node_end_neutral: {
+                         text: "Decides retirarte. No has empeorado la situación, pero tampoco has conseguido establecer un vínculo ni avanzar.",
+                         options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 0, acp: 0, assertiveness: 0, conflict: 0 } }]
+                    },
+                    node_excellent: {
+                        text: "Manuel se queda en silencio, pero ya no es un silencio hostil. Es un silencio compartido. No has forzado nada, solo has creado el espacio para que él diera un pequeño paso. Has establecido una frágil pero importantísima base para el vínculo terapéutico. Excelente manejo.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 3, acp: 3, assertiveness: 1, conflict: 0 } }]
+                    },
+                    end: {}
+                }
+            },
+            // CASO 4 (EXPANDIDO)
+            { 
+                id: 4, 
+                title: "En esta residencia no la cuidan bien", 
+                subject: "03MGER", 
+                description: "Manejar la queja de una familiar que proyecta su culpa en el personal del centro.", 
+                character: { name: "Sofía", avatar: "https://placehold.co/100x100/FECDD3/881337?text=S" },
+                nodes: {
+                    start: {
+                        text: "Estás en el pasillo cuando Sofía, la hija de una residente, te aborda con el ceño fruncido y en voz alta.\n\n'¡Oiga! ¿Se puede saber por qué mi madre lleva el mismo jersey que ayer? ¡Esto es una vergüenza! ¡Con lo que pagamos aquí y no son capaces ni de cambiarla!'",
+                        options: [
+                            { text: "'Señora, baje la voz, por favor. Estamos en un pasillo.'", next: 'node_bad_escalate', scores: { empathy: -2, assertiveness: 1, conflict: 2, acp: 0 } },
+                            { text: "'Entiendo su preocupación, Sofía. Si le parece, pasemos a mi despacho y lo hablamos tranquilamente.'", next: 'node2', scores: { empathy: 2, assertiveness: 2, conflict: -1, acp: 1 } },
+                            { text: "'Ahora mismo lo compruebo. A veces es ella la que insiste en ponerse una prenda, pero voy a verificarlo.'", next: 'node_bad_justify', scores: { empathy: 0, assertiveness: 0, conflict: 1, acp: 0 } },
+                        ]
+                    },
+                    node_bad_escalate: {
+                        text: "'¡No me diga usted que baje la voz! ¡Tengo todo el derecho a quejarme! ¡Quiero hablar con el director ahora mismo!' El conflicto ha escalado y has perdido el control de la situación.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -2, assertiveness: 0, conflict: 2, acp: 0 } }]
+                    },
+                    node_bad_justify: {
+                        text: "Sofía te interrumpe. '¡No me ponga excusas! Su trabajo es convencerla. Para eso son profesionales. Esto confirma mis sospechas de que no están pendientes'. Has entrado en un bucle de justificaciones que aumenta su desconfianza.",
+                         options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -1, assertiveness: 0, conflict: 2, acp: -1 } }]
+                    },
+                    node2: {
+                        text: "En el despacho, Sofía sigue alterada, pero ha bajado el tono. 'Es que no es solo el jersey. El otro día la comida estaba fría... Y esta mañana, cuando he llamado, nadie sabía decirme qué tal había pasado la noche. ¡Siento que no la miran!'",
+                        options: [
+                            { text: "'Lamento que tenga esa impresión. Tomo nota de todo para investigarlo y le daremos una respuesta concreta sobre cada punto.'", next: 'node3_functional', scores: { empathy: 1, assertiveness: 1, conflict: 0, acp: 0 } },
+                            { text: "'Comprendo. Parece que más allá de estos incidentes, lo que de verdad le angustia es sentir que su madre es invisible, que no hay un cuidado atento y personal.'", next: 'node3_empathic', scores: { empathy: 3, assertiveness: 0, conflict: -1, acp: 2 } },
+                            { text: "'Sofía, nuestro personal es excelente. Tenemos protocolos para todo. A veces hay mucha carga de trabajo, pero su madre está bien atendida.'", next: 'node_bad_defensive', scores: { empathy: -2, assertiveness: 0, conflict: 2, acp: -1 } },
+                        ]
+                    },
+                    node_bad_defensive: {
+                        text: "'¿Protocolos? ¡A mí no me hable de protocolos, hábleme del cuidado de mi madre! Veo que no me está entendiendo'. Tu respuesta defensiva ha creado una barrera insalvable.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -2, assertiveness: 0, conflict: 2, acp: -2 } }]
+                    },
+                    node3_functional: {
+                        text: "Sofía asiente, más calmada, pero aún desconfiada. 'Espero que así sea. Porque si no, tendré que tomar otras medidas. Estaré pendiente'. Has gestionado la queja de forma correcta y profesional, pero no has llegado al fondo del asunto. La relación sigue siendo frágil.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 1, assertiveness: 2, conflict: 0, acp: 1 } }]
+                    },
+                    node3_empathic: {
+                        text: "Al poner nombre a su miedo más profundo, la expresión de Sofía cambia. Sus ojos se humedecen. 'Sí... es eso. Invisible. Me siento tan culpable por no poder estar yo aquí cada minuto... que necesito saber que ustedes sí la ven, que de verdad se preocupan por ella'. Has llegado a la raíz del problema.",
+                        options: [
+                           { text: "'Ese sentimiento de culpa es muy pesado, y es normal que la haga estar hipervigilante. Gracias por compartirlo. Hablemos de cómo podemos hacerle sentir a usted más segura y conectada con el día a día de su madre.'", next: 'node4_collaborate', scores: { empathy: 3, assertiveness: 1, conflict: -1, acp: 3 } },
+                           { text: "'No tiene por qué sentirse culpable, está haciendo lo mejor para ella.'", next: 'node_bad_guilt', scores: { empathy: -1, acp: -1, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                     node_bad_guilt: {
+                        text: "Aunque tu intención es buena, al negar directamente sus sentimientos, Sofía se siente incomprendida. 'Usted no lo entiende...'. Se retrae un poco.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -1, acp: 0, assertiveness: 0, conflict: 1 } }]
+                    },
+                    node4_collaborate: {
+                        text: "'¿Conectada? Sí, necesito eso. No quiero ser una inspectora, quiero ser su hija'.",
+                        options: [
+                           { text: "'Perfecto. Le propongo algo: ¿Qué le parece si coordinamos una breve llamada de 5 minutos cada dos días a una hora fija para contarle alguna anécdota o detalle significativo del día de su madre? Algo más allá de lo puramente clínico.'", next: 'node_excellent', scores: { empathy: 2, assertiveness: 2, conflict: -2, acp: 3 } },
+                           { text: "'También podemos organizar una reunión con todo el equipo de referencia para que les ponga cara y vea cómo trabajamos.'", next: 'node_excellent', scores: { empathy: 2, assertiveness: 2, conflict: -2, acp: 3 } },
+                           { text: "'Puede llamar siempre que quiera, ya lo sabe.'", next: 'node3_functional', scores: { empathy: 1, assertiveness: 1, conflict: 0, acp: 1 } },
+                        ]
+                    },
+                    node_excellent: {
+                         text: "La cara de Sofía se ilumina. '¿De verdad? ¿Una anécdota? Eso sería... maravilloso'. Has transformado un conflicto en una oportunidad para crear una alianza terapéutica. Has pasado de un modelo de queja-respuesta a uno de colaboración y confianza. Un manejo excepcional.",
+                         options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 3, assertiveness: 2, conflict: -2, acp: 3 } }]
+                    },
+                    end: {}
+                }
+            },
+            // CASO 5 (EXPANDIDO)
+            { 
+                id: 5, 
+                title: "Tú querías ingresarle, yo no", 
+                subject: "03MGER", 
+                description: "Mediar en un conflicto entre dos hermanos por el ingreso de su padre.", 
+                character: { name: "Marta y Luis", avatar: "https://placehold.co/100x100/E9D5FF/581C87?text=M&L" } ,
+                nodes: {
+                     start: {
+                        text: "Entras en la habitación de Antonio, recién ingresado, y te encuentras a sus dos hijos, Marta y Luis, discutiendo en voz baja pero intensa.\n\nMarta: '¡Te lo dije, Luis! No está bien aquí. Está triste. ¡Esto es por tu culpa, por tus prisas!'\nLuis: '¿Mi culpa? ¡Alguien tenía que tomar una decisión! ¡Tú eres una idealista que no ve la realidad!'\nAmbos te miran. '¿Usted qué opina?', pregunta Luis.",
+                        options: [
+                            { text: "'Yo opino que Antonio necesita tranquilidad. Les pido que solucionen esto fuera.'", next: 'node_neutral', scores: { empathy: 0, assertiveness: 1, conflict: 0, acp: 1 } },
+                            { text: "'Veo que es un momento difícil y hay opiniones encontradas. Si les parece, podemos hablarlo en un lugar más privado para ver cómo podemos ayudar a Antonio entre todos.'", next: 'node_good_mediate', scores: { empathy: 2, assertiveness: 2, conflict: -1, acp: 2 } },
+                            { text: "'Bueno, la decisión ya está tomada. Ahora lo importante es mirar hacia adelante.'", next: 'node_bad_minimize', scores: { empathy: -2, assertiveness: 0, conflict: 1, acp: -1 } },
+                        ]
+                    },
+                     node_neutral: {
+                        text: "Los hermanos salen de la habitación, pero siguen discutiendo en el pasillo. Has protegido el espacio del residente, pero no has abordado el conflicto familiar que inevitablemente le afectará.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 0, assertiveness: 1, conflict: 0, acp: 1 } }]
+                    },
+                     node_bad_minimize: {
+                        text: "Marta te mira dolida. '¿Mirar hacia adelante? Usted no entiende el daño que esto le está haciendo'. Has invalidado sus sentimientos y te has posicionado, perdiendo la oportunidad de mediar.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -2, assertiveness: 0, conflict: 2, acp: -1 } }]
+                    },
+                    node_good_mediate: {
+                        text: "En una sala, la tensión sigue. Luis resopla. 'Es que ella no entiende la presión, el día a día. ¡Yo también quiero a papá en casa, pero era imposible!'. Marta le interrumpe: '¡Imposible para ti! ¡Porque no tenías paciencia! Yo lo habría conseguido si me hubieras ayudado más.'",
+                        options: [
+                            { text: "'Veo que ambos han vivido esta situación con mucho estrés y desde lugares distintos. Luis, usted sentía que la situación era insostenible y, Marta, usted siente que se rindieron demasiado pronto y que no recibió el apoyo que necesitaba. ¿Es así?'", next: 'node2_validate', scores: { empathy: 3, assertiveness: 1, conflict: -2, acp: 1 } },
+                            { text: "'Intentemos no usar reproches. ¿Qué podemos hacer ahora por su padre?'", next: 'node3_common_ground', scores: { empathy: 0, assertiveness: 2, conflict: 0, acp: 2 } },
+                            { text: "'Marta, entiendo su dolor, pero Luis tiene razón en que la situación en casa era muy complicada.'", next: 'node_bad_side_luis', scores: { empathy: -1, assertiveness: 0, conflict: 2, acp: 0 } },
+                        ]
+                    },
+                    node_bad_side_luis: {
+                        text: "Marta se levanta, enfadada. '¿Lo ve? ¡Otro que le da la razón! Si todos piensan así, no tengo nada más que hablar'. Has tomado partido y has roto la posibilidad de mediación.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -2, assertiveness: 0, conflict: 3, acp: -1 } }]
+                    },
+                    node2_validate: {
+                        text: "Ambos hermanos asienten, sorprendidos de que alguien haya verbalizado sus dos posturas sin juzgarlas. Se hace un breve silencio.",
+                        options: [
+                            { text: "'Esa base de sufrimiento compartido es importante. Pero ahora, su padre les necesita a los dos. ¿Cómo creen que está viviendo él esta tensión entre ustedes?'", next: 'node3_father_focus', scores: { empathy: 2, assertiveness: 1, conflict: -1, acp: 3 } },
+                            { text: "'Parece que la decisión se tomó en un momento de mucha tensión y ahora hay heridas abiertas. Lo importante es que ambos quieren lo mejor para su padre. ¿Podemos partir de esa base común para construir?'", next: 'node3_common_ground', scores: { empathy: 2, assertiveness: 1, conflict: -1, acp: 2 } },
+                        ]
+                    },
+                    node3_father_focus: {
+                        text: "Marta es la primera en responder, con voz más suave. 'Pues fatal. Se debe sentir como una carga, un problema para nosotros...'. Luis añade: 'Por eso digo que tenemos que estar unidos por él. No podemos fallarle ahora'.",
+                        options: [
+                            { text: "'Exacto. Su padre necesita ver que sus hijos son un equipo. Entonces, en lugar de mirar al pasado, ¿qué necesita Antonio de ustedes dos, juntos, en esta nueva etapa?'", next: 'node4_planning', scores: { empathy: 2, assertiveness: 1, conflict: -2, acp: 3 } },
+                        ]
+                    },
+                    node3_common_ground: {
+                        text: "Ambos asienten, aunque con reservas. 'Sí, claro que queremos lo mejor para él', dice Luis. Marta añade: 'Por supuesto. Por eso no debería estar aquí'. La conversación amenaza con volver al punto de partida.",
+                        options: [
+                            { text: "'La decisión pasada ya no se puede cambiar, pero el presente y el futuro sí. Centrémonos en una cosa: ¿Qué pequeña acción podrían hacer juntos, hoy mismo, para que su padre se sienta mejor?'", next: 'node4_planning', scores: { empathy: 1, assertiveness: 2, conflict: -1, acp: 2 } },
+                            { text: "'Marta, entiendo que aún no está de acuerdo, pero es la realidad que tenemos. Hay que aceptarla.'", next: 'node_bad_minimize', scores: { empathy: -2, assertiveness: 1, conflict: 1, acp: -1 } },
+                        ]
+                    },
+                    node4_planning: {
+                        text: "Tu intervención reenfoca la conversación hacia la acción. Empiezan a hablar de cosas concretas: traerle fotos, su radio, organizar las llamadas...\n\nMarta: 'Podría venir yo por las tardes a leerle el periódico'.\nLuis: 'Y yo por las mañanas, antes de ir al trabajo, para ayudarle con el desayuno'.",
+                        options: [
+                            { text: "'Esa es una excelente idea. Definen roles claros y aseguran que su padre se sienta acompañado. La collaboration entre ustedes es el mejor apoyo para él.'", next: 'node_excellent', scores: { empathy: 2, assertiveness: 1, conflict: -1, acp: 2 } },
+                            { text: "'Perfecto. ¿Lo ven como no era tan difícil ponerse de acuerdo?'", next: 'node_neutral', scores: { empathy: -1, assertiveness: 0, conflict: 0, acp: 1 } },
+                        ]
+                    },
+                    node_excellent: {
+                        text: "Has navegado un conflicto familiar complejo, actuando como un mediador eficaz. Has transformado una dinámica de culpa y reproches en un plan de acción colaborativo y centrado en el bienestar de su padre. Excelente trabajo.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 2, assertiveness: 2, conflict: -2, acp: 3 } }]
+                    },
+                    end: {}
+                }
+            },
+            // CASO 6 (EXPANDIDO)
+            { 
+                id: 6, 
+                title: "Esa no es mi función ahora mismo", 
+                subject: "07MGER", 
+                description: "Resolver un conflicto de roles y colaboración con un fisioterapeuta del equipo.", 
+                character: { name: "David", avatar: "https://placehold.co/100x100/BBF7D0/166534?text=D" } ,
+                nodes: {
+                    start: {
+                        text: "Necesitas movilizar a un residente de la silla al sillón para empezar una actividad de terapia ocupacional. Ves a tu colega David, el fisioterapeuta, en el ordenador de la sala.\n\n'David, ¿puedes echarme una mano un momento con esta movilización, por favor?'\nDavid ni te mira. 'Estoy terminando unos evolutivos. Esa movilización para una actividad te corresponde a ti'.",
+                        options: [
+                           { text: "'Solo es un minuto, David. No seas así. Entre compañeros hay que ayudarse.'", next: 'node_bad_guilt', scores: { empathy: -1, assertiveness: 0, conflict: 2, acp: 0 } },
+                           { text: "'Disculpa, veo que estás ocupado. Necesito ayuda porque la seguridad del residente es lo primero y no puedo hacerlo solo. ¿Podrías hacer un hueco de 30 segundos?'", next: 'node2_good_assertive', scores: { empathy: 1, assertiveness: 2, conflict: 0, acp: 2 } },
+                           { text: "'Entiendo. ¿Cuándo crees que podrías tener un momento?'", next: 'node2_neutral_passive', scores: { empathy: 1, assertiveness: -1, conflict: 0, acp: 1 } },
+                        ]
+                    },
+                    node_bad_guilt: {
+                         text: "'¿Que no sea así? Estoy haciendo mi trabajo. Haz tú el tuyo y no me digas cómo tengo que ser'. David se ha puesto a la defensiva y se niega a colaborar. El ambiente se ha tensado.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -1, assertiveness: 0, conflict: 3, acp: -1 } }]
+                    },
+                    node2_neutral_passive: {
+                        text: "David se encoge de hombros sin mirarte. 'No lo sé, cuando acabe esto. Tengo mucho lío'. Te deja esperando indefinidamente. Has sido demasiado pasivo/a y la necesidad del residente no ha sido atendida.",
+                         options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 1, assertiveness: -2, conflict: 1, acp: -1 } }]
+                    },
+                    node2_good_assertive: {
+                        text: "Tu tono, centrado en la seguridad del residente y no en una orden, hace que David levante la vista. 'Uf, vale, voy. Pero es que siempre me interrumpen cuando estoy con esto de los informes, que es un rollo'.",
+                        options: [
+                           { text: "'Te entiendo, los informes son tediosos. Te agradezco mucho la ayuda.' (Después de la movilización) 'Oye, lo de antes... ¿te parece si luego buscamos un momento para hablar de cómo coordinarnos mejor?'", next: 'node_excellent', scores: { empathy: 2, assertiveness: 2, conflict: -1, acp: 1 } },
+                           { text: "'Ya, todos estamos muy ocupados. Pero esto era importante.'", next: 'node3_neutral', scores: { empathy: -1, assertiveness: 1, conflict: 1, acp: 0 } },
+                           { text: "'Pues si no te interrumpieran, quizás es porque no estás disponible para el equipo.'", next: 'node_bad_accusatory', scores: { empathy: -2, assertiveness: 0, conflict: 3, acp: -1 } },
+                        ]
+                    },
+                     node_bad_accusatory: {
+                        text: "David te ayuda de mala gana, pero tu comentario le ha sentado fatal. '¿Insinúas que no colaboro? Habla por ti'. Has resuelto lo inmediato, pero has creado un conflicto mayor a largo plazo.",
+                         options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: -2, assertiveness: 0, conflict: 3, acp: -1 } }]
+                    },
+                    node3_neutral: {
+                         text: "David te ayuda con la movilización, pero de forma seca y sin decir nada más. Has sido funcional, pero has perdido la oportunidad de mejorar la relación y la dinámica del equipo.",
+                         options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 0, assertiveness: 1, conflict: 1, acp: 1 } }]
+                    },
+                    node_excellent: {
+                        text: "David asiente, más relajado. 'Vale, sí. A ver si encontramos un sistema mejor'. No solo has resuelto la necesidad inmediata del residente, sino que has validado la frustración de tu colega y has abierto la puerta a mejorar la dinámica del equipo a largo plazo. Un manejo impecable.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 3, assertiveness: 3, conflict: -2, acp: 2 } }]
+                    },
+                    end: {}
+                }
+            },
+            // CASO 7 (EXPANDIDO)
+            { 
+                id: 7, 
+                title: "Los datos dicen lo contrario", 
+                subject: "07MGER", 
+                description: "Defender una perspectiva psicosocial frente al modelo biomédico de la médica del centro.", 
+                character: { name: "Dra. Morales", avatar: "https://placehold.co/100x100/BAE6FD/0C4A6E?text=Dra" } ,
+                nodes: {
+                    start: {
+                        text: "En la reunión de equipo, expones tu preocupación por el Sr. Garrido: 'He observado un aumento de la apatía y el aislamiento en el Sr. Garrido. Propongo revisar su PAI para incluir actividades más significativas para él'.\nLa Dra. Morales revisa sus papeles. 'Sus constantes son estables y la analítica es correcta. Centrémonos en lo clínico, por favor, no en percepciones subjetivas'.",
+                        options: [
+                            { text: "'De acuerdo, doctora.' (Decides no insistir).", next: 'node_bad_retreat', scores: { empathy: 0, assertiveness: -2, conflict: 0, acp: -2 } },
+                            { text: "'Con todo respeto, doctora, mi percepción no es subjetiva, es una observación profesional basada en el seguimiento diario, y es tan importante como la analítica para una atención integral.'", next: 'node_bad_confront', scores: { empathy: 0, assertiveness: 1, conflict: 2, acp: 1 } },
+                            { text: "'Entiendo la importancia de los datos clínicos. Precisamente por eso me preocupa: estos síntomas de apatía podrían ser precursores de una depresión que afecte a su estado clínico general, como la nutrición o la adherencia al tratamiento.'", next: 'node_good_link', scores: { empathy: 1, assertiveness: 2, conflict: -1, acp: 2 } },
+                        ]
+                    },
+                    node_bad_retreat: {
+                        text: "Has evitado el conflicto, pero has fallado en defender el enfoque biopsicosocial y, sobre todo, en abogar por las necesidades del residente. El plan de atención no se modificará y el malestar del Sr. Garrido podría agravarse.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 0, assertiveness: -2, conflict: 0, acp: -2 } }]
+                    },
+                     node_bad_confront: {
+                        text: "La Dra. Morales te mira con frialdad. 'No cuestione mi criterio ni la jerarquía de la evidencia'. El tono ha subido y la discusión se ha vuelto personal. El resto del equipo se siente incómodo y el foco se ha alejado del residente.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 0, assertiveness: 1, conflict: 3, acp: 0 } }]
+                    },
+                    node_good_link: {
+                        text: "Tu argumento, que vincula lo psicosocial con lo clínico, hace que la doctora te preste más atención, aunque sigue escéptica. 'Es una hipótesis interesante, pero la depresión es un diagnóstico mayor. Necesito algo más tangible que 'observaciones' para justificar un cambio en el PAI.'",
+                        options: [
+                            { text: "'Por supuesto. He registrado un descenso del 60% en su participación en actividades grupales en el último mes. Además, el personal de sala me ha comunicado una disminución en su ingesta en las comidas principales.'", next: 'node_excellent_data', scores: { empathy: 1, assertiveness: 3, conflict: -1, acp: 2 } },
+                            { text: "'Más allá de los datos, como equipo debemos atender a su bienestar emocional. El Sr. Garrido nos está diciendo con su comportamiento que algo no va bien.'", next: 'node_neutral_nodata', scores: { empathy: 1, assertiveness: 1, conflict: 1, acp: 1 } },
+                            { text: "'Quizás podríamos hacerle una escala de depresión geriátrica (GDS) para objetivarlo.'", next: 'node_good_proposal', scores: { empathy: 1, assertiveness: 2, conflict: 0, acp: 2 } },
+                        ]
+                    },
+                    node_neutral_nodata: {
+                        text: "La Dra. Morales suspira. 'Aprecio su compromiso, pero sin evidencia concreta, no puedo justificar un cambio en el plan. Esté atento/a, registre sus observaciones de forma sistemática y si reúne más datos, lo volvemos a hablar en la próxima reunión.'",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 1, assertiveness: 1, conflict: 1, acp: 1 } }]
+                    },
+                     node_good_proposal: {
+                        text: "La Dra. Morales considera tu propuesta. 'Me parece una buena idea. Es un dato objetivo que nos ayudará a ambos. Pase la escala y, según el resultado, reevaluamos el PAI. Buen trabajo.'",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 1, assertiveness: 3, conflict: -1, acp: 3 } }]
+                    },
+                    node_excellent_data: {
+                        text: "La Dra. Morales asiente, ahora claramente interesada. 'De acuerdo. Esos son datos relevantes que apoyan su observación. Combinan lo cualitativo con lo cuantitativo. Vamos a reevaluar el PAI como propone y haremos un seguimiento conjunto de la ingesta y el estado de ánimo'. Has defendido tu perspectiva con profesionalidad, datos y asertividad, logrando una verdadera colaboración interdisciplinar.",
+                         options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 1, assertiveness: 3, conflict: -2, acp: 3 } }]
+                    },
+                    end: {}
+                }
+            },
+            // CASO 8 (EXPANDIDO)
+            { 
+                id: 8, 
+                title: "Por favor, quiero irme a mi casa", 
+                subject: "Caso Integrador", 
+                description: "Gestionar una crisis dual: una residente con demencia agitada y su hija ansiosa por teléfono.", 
+                character: { name: "Carmen", avatar: "https://placehold.co/100x100/FED7AA/9A3412?text=C" },
+                nodes: {
+                    start: {
+                        text: "Estás en la habitación con Carmen, recién ingresada, que llora y trata de levantarse de la silla de ruedas. '¡Esta no es mi casa! ¡Quiero irme! ¡Lléveme a mi casa, por favor!'.\nEn ese preciso instante, suena tu teléfono de trabajo. En la pantalla lees: 'Hija de Carmen'.",
+                        options: [
+                            { text: "Ignorar el teléfono y centrarte en calmar a Carmen.", next: 'node_ignore_phone', scores: { empathy: 2, assertiveness: 0, conflict: 0, acp: 2 } },
+                            { text: "Contestar al teléfono mientras intentas hacerle un gesto a Carmen para que espere.", next: 'node_bad_multitask', scores: { empathy: -2, assertiveness: -1, conflict: 1, acp: -2 } },
+                            { text: "Acercarte a Carmen, poner una mano tranquilizadora en su brazo y contestar el teléfono de forma rápida y directa.", next: 'node_good_multitask', scores: { empathy: 2, assertiveness: 2, conflict: -1, acp: 2 } },
+                        ]
+                    },
+                    node_bad_multitask: {
+                        text: "Contestas: 'Dígame'. La hija: '¡Hola! ¿Cómo está mamá?'. Mientras, Carmen te tira de la manga, más fuerte. '¡Lléveme a casa!'. La hija lo oye y se alarma: '¿Qué son esos gritos? ¡¿Qué le pasa?! ¡Póngamela!'",
+                        options: [
+                            { text: "Le pasas el teléfono a Carmen, que está llorando.", next: 'node_chaos', scores: { empathy: -3, assertiveness: -2, conflict: 2, acp: -3 } },
+                            { text: "'¡Señora, cálmese, estoy al teléfono!', le dices a Carmen.", next: 'node_chaos', scores: { empathy: -3, assertiveness: 0, conflict: 2, acp: -2 } },
+                        ]
+                    },
+                    node_chaos: {
+                        text: "La situación se descontrola por completo. Carmen se agita más al no entender qué pasa, y la hija al otro lado del teléfono se pone histérica al oír el llanto y la confusión. Has perdido el control de la situación.",
+                         options: [{ text: "Finalizar y ver evaluación", next: 'end' }]
+                    },
+                    node_ignore_phone: {
+                        text: "Te centras en Carmen. Usas técnicas de validación. 'Veo que está muy triste y echa de menos su casa. Es normal sentirse así'. Mientras, el teléfono deja de sonar, pero a los 30 segundos vuelve a insistir. La hija debe estar muy nerviosa.",
+                        options: [
+                            { text: "Seguir ignorando el teléfono. Carmen es la prioridad absoluta.", next: 'node_bad_consequence', scores: { empathy: 1, assertiveness: -1, conflict: 1, acp: 1 } },
+                            { text: "Decirle a Carmen con calma: 'Carmen, esta llamada es importante. Voy a contestar y estoy con usted en un segundo'.", next: 'node_good_multitask', scores: { empathy: 2, assertiveness: 2, conflict: -1, acp: 1 } },
+                        ]
+                    },
+                    node_bad_consequence: {
+                        text: "Consigues calmar un poco a Carmen, pero cuando sales de la habitación tienes 5 llamadas perdidas y un mensaje de la hija muy enfadada: 'NADIE ME COGE EL TELÉFONO, ¿HA PASADO ALGO GRAVE? VOY PARA ALLÁ'. Has resuelto una parte de la crisis, pero has creado otra mayor con la familia.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end', scores: { empathy: 1, assertiveness: -1, conflict: 2, acp: 1 } }]
+                    },
+                    node_good_multitask: {
+                        text: "Contestas: 'Dígame'. La hija habla muy rápido y nerviosa: '¡Hola! Soy la hija de Carmen, ¿cómo está mi madre? ¿Está bien? ¡Estoy muy preocupada!'. De fondo, oyes que Carmen sigue pidiendo irse a casa.",
+                        options: [
+                            { text: "'Hola, soy [Tu Nombre]. Su madre está conmigo. Está un poco desubicada por el cambio, lo cual es normal. Déjeme que me centre en tranquilizarla y le prometo que la llamo en 5 minutos. ¿De acuerdo?'", next: 'node_set_boundary', scores: { empathy: 2, assertiveness: 3, conflict: -1, acp: 2 } },
+                            { text: "'Ahora mismo está un poco agitada, pero no se preocupe, es lo habitual los primeros días.'", next: 'node_vague', scores: { empathy: 0, assertiveness: 0, conflict: 1, acp: 0 } },
+                            { text: "'Ahora mismo no puedo atenderla, estoy ocupada con su madre.' (Y cuelgas).", next: 'node_bad_consequence', scores: { empathy: -1, assertiveness: 1, conflict: 2, acp: -1 } },
+                        ]
+                    },
+                    node_vague: {
+                        text: "Tu intento de tranquilizar es demasiado vago y la hija se pone más nerviosa. '¿Cómo que agitada? ¿Qué está pasando? ¡Quiero saberlo ahora!'. La situación se te complica.",
+                        options: [
+                             { text: "'Por favor, confíe en mí. Déjeme que la atienda y la llamo en 5 minutos con todos los detalles.'", next: 'node_set_boundary', scores: { empathy: 1, assertiveness: 2, conflict: 0, acp: 1 } },
+                             { text: "Intentas explicarle la situación con detalle por teléfono, dividiendo tu atención.", next: 'node_bad_multitask', scores: { empathy: -2, assertiveness: -1, conflict: 1, acp: -2 } },
+                        ]
+                    },
+                    node_set_boundary: {
+                        text: "Tu tono seguro calma a la hija. 'De acuerdo, por favor, llámeme en cuanto pueda'. Cuelgas y te centras en Carmen, que sigue repitiendo que quiere irse a casa.",
+                        options: [
+                            { text: "Validar su emoción: 'Carmen, sé que echa mucho de menos su casa. Debe ser muy difícil estar en un sitio nuevo. ¿Quiere que hablemos un poco de su casa?'", next: 'node_calm_carmen', scores: { empathy: 3, acp: 3, assertiveness: 0, conflict: 0 } },
+                            { text: "Reorientar a la realidad: 'Pero Carmen, esta es su casa ahora. Tiene que acostumbrarse.'", next: 'node_fail_carmen', scores: { empathy: -2, acp: -2, assertiveness: 0, conflict: 1 } },
+                            { text: "Distraer: 'Mire por la ventana, Carmen. ¡Qué árbol tan grande! ¿Sabe qué pájaros son esos?'", next: 'node_distract_carmen', scores: { empathy: 1, acp: 1, assertiveness: 0, conflict: 0 } },
+                        ]
+                    },
+                    node_fail_carmen: {
+                        text: "Tu intento de reorientarla bruscamente aumenta su angustia. '¡No! ¡Mi casa no es esta!'. Se pone a llorar con más fuerza. Ahora te resultará más difícil calmarla antes de llamar a la hija.",
+                        options: [{ text: "Llamar a la hija en este estado", next: 'node_final_call_bad', scores: { empathy: -2, acp: -2, assertiveness: 0, conflict: 1 } }]
+                    },
+                    node_distract_carmen: {
+                        text: "La distracción funciona momentáneamente. Carmen mira por la ventana. Está más tranquila, pero la emoción de fondo no ha sido atendida y podría volver a surgir en cualquier momento.",
+                         options: [{ text: "Llamar a la hija ahora", next: 'node_final_call_neutral', scores: { empathy: 1, acp: 1, assertiveness: 0, conflict: 0 } }]
+                    },
+                    node_calm_carmen: {
+                        text: "Carmen te mira y, aunque sigue triste, su agitación disminuye. 'Mi casa... tiene un jardín con rosales'. Empieza a hablar de su hogar, conectando contigo y calmándose. Tras unos minutos, está mucho más serena.",
+                        options: [{ text: "Llamar a la hija ahora", next: 'node_final_call_good', scores: { empathy: 2, acp: 2, assertiveness: 0, conflict: 0 } }]
+                    },
+                    node_final_call_bad: {
+                        text: "Llamas a la hija. 'Hola, soy yo. Mire, su madre sigue muy nerviosa, no consigo que se calme'. La hija se alarma muchísimo. '¿Pero qué le están haciendo? ¡Voy para allá ahora mismo!'. Has fracasado en gestionar la crisis, generando una gran desconfianza.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end'}]
+                    },
+                    node_final_call_neutral: {
+                        text: "Llamas a la hija. 'Hola, ya estoy aquí. He conseguido que se distraiga y está más tranquila'. La hija sigue preocupada. '¿Pero esto volverá a pasar?'. Has sido funcional, pero no has generado una alianza de confianza sólida.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end' }]
+                    },
+                    node_final_call_good: {
+                        text: "Llamas a la hija. 'Hola, ya estoy aquí. Carmen se ha tranquilizado, hemos estado hablando de su jardín. Quería decirle que esta reacción es normal y tenemos un plan para ayudarla en la adaptación'. La hija suspira aliviada. 'Muchas gracias, de verdad'. Has manejado la crisis dual con seguridad y profesionalidad. Impecable.",
+                        options: [{ text: "Finalizar y ver evaluación", next: 'end' }]
+                    },
+                    end: {}
+                }
+            },
+        ];
+        
+        let currentCaseId = null;
+        let currentNodeKey = 'start';
+        let currentScores = {};
+
+        const screens = ['welcome-screen', 'case-selection-screen', 'simulation-screen', 'evaluation-screen'];
+        const competencyMap = {
+            empathy: "Empatía y Vínculo Terapéutico",
+            acp: "Aplicación del Modelo ACP",
+            assertiveness: "Comunicación Asertiva y Profesional",
+            conflict: "Resolución de Conflictos y Negociación"
+        };
+        
+        function showScreen(screenId) {
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function populateCaseSelection() {
+            const grid = document.getElementById('case-grid');
+            grid.innerHTML = '';
+            casesData.forEach(caseInfo => {
+                const card = document.createElement('div');
+                card.className = 'case-card bg-white p-6 rounded-lg shadow-md cursor-pointer';
+                card.onclick = () => startCase(caseInfo.id);
+                card.innerHTML = `
+                    <h2 class="text-xl font-bold text-sky-700 mb-2">${caseInfo.id}. ${caseInfo.title}</h2>
+                    <p class="text-sm font-semibold text-gray-500 mb-3">${caseInfo.subject}</p>
+                    <p class="text-gray-600">${caseInfo.description}</p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function startCase(caseId) {
+            currentCaseId = caseId;
+            currentNodeKey = 'start';
+            currentScores = { empathy: 0, acp: 0, assertiveness: 0, conflict: 0 };
+            
+            const caseData = casesData.find(c => c.id === caseId);
+            document.getElementById('character-name').textContent = caseData.character.name;
+            document.getElementById('character-avatar').src = caseData.character.avatar;
+
+            renderNode();
+            showScreen('simulation-screen');
+        }
+        
+        function restartCase() {
+            if (currentCaseId) {
+                startCase(currentCaseId);
+            }
+        }
+
+        function renderNode() {
+            const caseData = casesData.find(c => c.id === currentCaseId);
+            const node = caseData.nodes[currentNodeKey];
+
+            document.getElementById('simulation-text').textContent = node.text;
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            node.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'option-button block w-full text-left bg-sky-100 p-4 rounded-lg hover:bg-sky-200';
+                button.textContent = option.text;
+                button.onclick = () => selectOption(index);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function selectOption(optionIndex) {
+            const caseData = casesData.find(c => c.id === currentCaseId);
+            const option = caseData.nodes[currentNodeKey].options[optionIndex];
+
+            // Update scores
+            for (const key in option.scores) {
+                currentScores[key] += option.scores[key];
+            }
+
+            currentNodeKey = option.next;
+
+            if (currentNodeKey === 'end') {
+                showEvaluation();
+            } else {
+                renderNode();
+            }
+        }
+
+        function showEvaluation() {
+            const caseData = casesData.find(c => c.id === currentCaseId);
+            document.getElementById('evaluation-case-title').textContent = `${caseData.id}. ${caseData.title}`;
+
+            const matrixContainer = document.getElementById('competency-matrix');
+            matrixContainer.innerHTML = '';
+            
+            // Normalize scores to a 1-5 scale. Assume max possible score is ~10.
+            const maxScore = 10;
+            const minScore = -5;
+
+            for (const key in currentScores) {
+                const scoreValue = currentScores[key];
+                // Simple normalization to a 1-5 scale
+                const normalizedScore = Math.max(1, Math.min(5, 3 + Math.floor(scoreValue / 2.5)));
+                
+                const competencyDiv = document.createElement('div');
+                competencyDiv.innerHTML = `
+                    <p class="font-semibold">${competencyMap[key]}</p>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div class="bg-sky-600 h-2.5 rounded-full" style="width: ${normalizedScore * 20}%"></div>
+                    </div>
+                    <p class="text-right text-sm text-gray-500">${normalizedScore} / 5</p>
+                `;
+                matrixContainer.appendChild(competencyDiv);
+            }
+
+            // Generate qualitative feedback
+            let strengths = getFeedback('strengths', currentScores);
+            let improvements = getFeedback('improvements', currentScores);
+
+            document.getElementById('feedback-strengths').textContent = strengths;
+            document.getElementById('feedback-improvements').textContent = improvements;
+
+            showScreen('evaluation-screen');
+        }
+        
+        function getFeedback(type, scores) {
+             const feedback = {
+                strengths: {
+                    empathy: "Ha demostrado una excelente capacidad de escucha activa y validación emocional, creando un espacio seguro para el interlocutor.",
+                    acp: "Sus decisiones reflejan un profundo respeto por la autonomía y las preferencias de la persona, aplicando correctamente el modelo ACP.",
+                    assertiveness: "Ha comunicado su punto de vista de forma clara, respetuosa y profesional, defendiendo las necesidades del usuario y del equipo.",
+                    conflict: "Mostró una gran habilidad para desescalar la tensión y encontrar puntos en común, facilitando soluciones colaborativas."
+                },
+                improvements: {
+                    empathy: "Sería beneficioso practicar más la validación de los sentimientos antes de proponer soluciones, para fortalecer el vínculo terapéutico.",
+                    acp: "Recuerde involucrar siempre a la persona o su familia en la toma de decisiones, explorando sus valores y preferencias personales.",
+                    assertiveness: "Se puede trabajar en expresar las propias opiniones y límites de una manera más directa, siempre manteniendo el respeto, para evitar malentendidos.",
+                    conflict: "Ante un conflicto, intente identificar la necesidad no cubierta que se esconde detrás de la queja o la hostilidad para abordarlo de raíz."
+                }
+            };
+
+            let result = [];
+            if (type === 'strengths') {
+                if(scores.empathy > 3) result.push(feedback.strengths.empathy);
+                if(scores.acp > 3) result.push(feedback.strengths.acp);
+                if(scores.assertiveness > 3) result.push(feedback.strengths.assertiveness);
+                if(scores.conflict > -1) result.push(feedback.strengths.conflict);
+                if(result.length === 0) return "Ha mantenido un enfoque equilibrado. Siga practicando para afianzar todas las competencias.";
+
+            } else { // improvements
+                if(scores.empathy < 1) result.push(feedback.improvements.empathy);
+                if(scores.acp < 1) result.push(feedback.improvements.acp);
+                if(scores.assertiveness < 1) result.push(feedback.improvements.assertiveness);
+                if(scores.conflict > 0) result.push(feedback.improvements.conflict);
+                 if(result.length === 0) return "Su desempeño ha sido muy consistente en todas las áreas. ¡Gran trabajo!";
+            }
+            return result.join(" ");
+        }
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', () => {
+            populateCaseSelection();
+            showScreen('welcome-screen');
+        });
+    </script>
+
+</body>
+</html>
